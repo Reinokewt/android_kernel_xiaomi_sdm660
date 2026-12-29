@@ -55,53 +55,36 @@ jobs:
           ln -sf ../KernelSU/kernel drivers/kernelsu
           grep -q "kernelsu" drivers/Makefile || echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
           grep -q "kernelsu" drivers/Kconfig || sed -i '/endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+          sed -i 's|#include <linux/static_call.h>|/* #include <linux/static_call.h> */|g' KernelSU/kernel/kernel_includes.h
+
 
  
 
 
-      - name: Detect defconfig, disable CFI, and configure KSU flags
+      - name: Configure defconfig, disable CFI, and enable KSU flags
         run: |
-          if [ "${{ github.event.inputs.defconfig_path }}" != "auto" ]; then
-            DEFCONFIG="${{ github.event.inputs.defconfig_path }}"
-          elif [ -f arch/arm64/configs/vendor/xiaomi/jasmine_sprout_defconfig ]; then
-            DEFCONFIG="vendor/xiaomi/jasmine_sprout_defconfig"
-          elif [ -f arch/arm64/configs/vendor/jasmine_sprout_defconfig ]; then
-            DEFCONFIG="vendor/jasmine_sprout_defconfig"
-          elif [ -f arch/arm64/configs/jasmine_sprout_defconfig ]; then
-            DEFCONFIG="jasmine_sprout_defconfig"
-          elif [ -f arch/arm64/configs/vendor/sdm660-perf_defconfig ]; then
-            DEFCONFIG="vendor/sdm660-perf_defconfig"
-          else
-            DEFCONFIG="sdm660-perf_defconfig"
-          fi
-          echo "Using defconfig: $DEFCONFIG"
-
           export PATH="$PWD/clang/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
 
-          make O=out "$DEFCONFIG"
+          make O=out CC=clang LLVM=1 LLVM_IAS=1 \
+            vendor/sdm660-perf_defconfig \
+            vendor/xiaomi/sdm660.config \
+            vendor/xiaomi/wayne.config \
+            vendor/xiaomi/jasmine_sprout.config
 
-          echo "=== Full SukiSU Kconfig ==="
-          cat KernelSU/kernel/Kconfig || true
-
-          # Auto-enable any manual/syscall hook config defined in SukiSU-Nova v3.0.1
-          HOOK_OPTS=$(grep -oE "config KSU_[A-Z0-9_]*HOOK[A-Z0-9_]*" KernelSU/kernel/Kconfig | awk '{print "-e " $2}' | tr '\n' ' ')
-          echo "Detected hook flags: $HOOK_OPTS"
-
-           ./scripts/config --file out/.config \
+          ./scripts/config --file out/.config \
             -e KSU \
             -e KSU_HACK_ARM64_BRANCH_LINK \
             -e KSU_LSM_SECURITY_HOOKS \
+            -d KSU_SUSFS \
+            -d KSU_SUSFS_INLINE_HOOK \
             -d KSU_TAMPER_SYSCALL_TABLE \
             -d KPROBES \
             -d KRETPROBES \
             -d CFI_CLANG \
             -d CFI_PERMISSIVE \
             -e OVERLAY_FS
-
-
-
 
           if [ "${{ github.event.inputs.disable_lto }}" == "true" ]; then
             ./scripts/config --file out/.config \
@@ -119,7 +102,7 @@ jobs:
               -e KALLSYMS_ALL
           fi
 
-          make O=out olddefconfig
+          make O=out CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
 
           echo "=== Verifying CFI & KSU status in out/.config ==="
           grep -E "CONFIG_(CFI|KSU|KPM|LTO)" out/.config || true
@@ -127,6 +110,7 @@ jobs:
             echo "ERROR: CONFIG_CFI_CLANG is still enabled!"
             exit 1
           fi
+
 
       - name: Compile kernel
         run: |
