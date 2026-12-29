@@ -50,11 +50,11 @@ jobs:
       - name: Integrate SukiSU-Nova and apply 4.19 manual hooks
         run: |
           P="https://"
-          H1="git.zako.shirkneko.top:20004"
-          H2="raw.githubusercontent.com"
-          curl -LSs "${P}${H1}/shirkneko/SukiSU/raw/branch/main/kernel/setup.sh" | bash -s builtin-new
-          curl -sSL "${P}${H2}/ShirkNeko/SukiSU_patch/main/hooks/syscall_hook/4.19/ksu_hooks_sukisu_4.19.patch" -o ksu_4.19.patch
+          H="raw.githubusercontent.com"
+          curl -LSs "${P}${H}/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" | bash -s builtin
+          curl -sSL "${P}${H}/SukiSU-Nova/SukiSU_patch/main/4.19/ksu_hooks_sukisu_4.19.patch" -o ksu_4.19.patch
           patch -p1 --forward < ksu_4.19.patch
+
 
 
       - name: Detect defconfig, disable CFI, and configure KSU flags
