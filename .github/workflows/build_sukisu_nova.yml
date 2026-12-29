@@ -114,7 +114,6 @@ jobs:
 
       - name: Compile kernel
         run: |
-          sed -i '/offset_addr\|proc_command_line_tail/d' fs/proc/cmdline.c
           export PATH="$PWD/clang/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
@@ -124,6 +123,7 @@ jobs:
             LLVM=1 \
             LLVM_IAS=1 \
             KCFLAGS="-Wno-error"
+
 
 
       - name: Package AnyKernel3 zip
