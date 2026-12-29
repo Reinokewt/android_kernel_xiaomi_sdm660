@@ -80,14 +80,20 @@ jobs:
 
           make O=out "$DEFCONFIG"
 
+          echo "=== SukiSU Kconfig options ==="
+          grep -E "^config KSU" drivers/kernelsu/Kconfig || true
+
           ./scripts/config --file out/.config \
             -e KSU \
             -e KSU_MANUAL_HOOK \
+            -e KSU_SYSCALL_HOOK \
+            -d KSU_WITH_KPROBES \
             -d KPROBES \
             -d KRETPROBES \
             -d CFI_CLANG \
             -d CFI_PERMISSIVE \
             -e OVERLAY_FS
+
 
           if [ "${{ github.event.inputs.disable_lto }}" == "true" ]; then
             ./scripts/config --file out/.config \
