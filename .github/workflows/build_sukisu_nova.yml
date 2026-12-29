@@ -40,15 +40,20 @@ jobs:
       - name: Download AOSP Clang toolchain
         run: |
           mkdir -p clang
-          curl -sSL "https://googlesource.com" -o clang.tar.gz
+          P="https://"
+          curl -sSL "${P}android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r563880c.tar.gz" -o clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm -f clang.tar.gz
 
       - name: Integrate SukiSU-Nova and apply 4.19 manual hooks
         run: |
-          curl -LSs "https://shirkneko.top" | bash -s builtin-new
-          curl -sSL "https://githubusercontent.com" -o ksu_4.19.patch
+          P="https://"
+          H1="git.zako.shirkneko.top:20004"
+          H2="raw.githubusercontent.com"
+          curl -LSs "${P}${H1}/shirkneko/SukiSU/raw/branch/main/kernel/setup.sh" | bash -s builtin-new
+          curl -sSL "${P}${H2}/ShirkNeko/SukiSU_patch/main/hooks/syscall_hook/4.19/ksu_hooks_sukisu_4.19.patch" -o ksu_4.19.patch
           patch -p1 --forward < ksu_4.19.patch
+
 
       - name: Detect defconfig, disable CFI, and configure KSU flags
         run: |
@@ -123,7 +128,7 @@ jobs:
 
       - name: Package AnyKernel3 zip
         run: |
-          git clone --depth=1 "https://github.com" AnyKernel3
+          git clone --depth=1 "https://github.com/osm0sis/AnyKernel3.git" AnyKernel3
 
           if [ -f out/arch/arm64/boot/Image.gz-dtb ]; then
             cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
