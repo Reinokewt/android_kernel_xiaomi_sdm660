@@ -20,13 +20,13 @@ jobs:
       - name: Setup AOSP Clang
         run: |
           mkdir -p clang
-          wget -q "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r536225.tar.gz" -O clang.tar.gz
+          wget -q "https://googlesource.com" -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm clang.tar.gz
 
       - name: Setup SukiSU-Nova
         run: |
-          curl -LSs "https://githubusercontent.com" | bash -s builtin
+          curl -LSs "https://git.zako.shirkneko.top:20004/shirkneko/SukiSU/raw/branch/main/kernel/setup.sh" | bash -s builtin
 
       - name: Configure Defconfig
         run: |
@@ -43,7 +43,7 @@ jobs:
 
       - name: Package AnyKernel3
         run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          git clone --depth=1 https://github.com AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
           sed -i 's!block=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;!block=auto;!g' AnyKernel3/anykernel.sh
           sed -i 's/is_slot_device=0;/is_slot_device=auto;/g' AnyKernel3/anykernel.sh
