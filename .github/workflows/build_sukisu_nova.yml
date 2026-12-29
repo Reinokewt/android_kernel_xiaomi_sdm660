@@ -1,0 +1,168 @@
+name: Build SukiSU-Nova Kernel (jasmine_sprout)
+
+on:
+  workflow_dispatch:
+    inputs:
+      defconfig_path:
+        description: 'Defconfig path relative to arch/arm64/configs/ (leave auto to detect)'
+        required: true
+        default: 'auto'
+        type: string
+      enable_kpm:
+        description: 'Enable KPM (KernelPatch Module) support'
+        required: true
+        default: 'true'
+        type: boolean
+      disable_lto:
+        description: 'Disable LTO for faster build (false keeps LTO enabled without CFI)'
+        required: true
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 device-tree-compiler
+
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          ref: lineage-24.0
+          depth: 1
+
+      - name: Download AOSP Clang toolchain
+        run: |
+          mkdir -p clang
+          curl -sSL "https://googlesource.com" -o clang.tar.gz
+          tar -xzf clang.tar.gz -C clang
+          rm -f clang.tar.gz
+
+      - name: Integrate SukiSU-Nova and apply 4.19 manual hooks
+        run: |
+          curl -LSs "https://shirkneko.top" | bash -s builtin-new
+          curl -sSL "https://githubusercontent.com" -o ksu_4.19.patch
+          patch -p1 --forward < ksu_4.19.patch
+
+      - name: Detect defconfig, disable CFI, and configure KSU flags
+        run: |
+          if [ "${{ github.event.inputs.defconfig_path }}" != "auto" ]; then
+            DEFCONFIG="${{ github.event.inputs.defconfig_path }}"
+          elif [ -f arch/arm64/configs/vendor/xiaomi/jasmine_sprout_defconfig ]; then
+            DEFCONFIG="vendor/xiaomi/jasmine_sprout_defconfig"
+          elif [ -f arch/arm64/configs/vendor/jasmine_sprout_defconfig ]; then
+            DEFCONFIG="vendor/jasmine_sprout_defconfig"
+          elif [ -f arch/arm64/configs/jasmine_sprout_defconfig ]; then
+            DEFCONFIG="jasmine_sprout_defconfig"
+          elif [ -f arch/arm64/configs/vendor/sdm660-perf_defconfig ]; then
+            DEFCONFIG="vendor/sdm660-perf_defconfig"
+          else
+            DEFCONFIG="sdm660-perf_defconfig"
+          fi
+          echo "Using defconfig: $DEFCONFIG"
+
+          export PATH="$PWD/clang/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+
+          make O=out "$DEFCONFIG"
+
+          ./scripts/config --file out/.config \
+            -e KSU \
+            -e KSU_MANUAL_HOOK \
+            -d KPROBES \
+            -d KRETPROBES \
+            -d CFI_CLANG \
+            -d CFI_PERMISSIVE \
+            -e OVERLAY_FS
+
+          if [ "${{ github.event.inputs.disable_lto }}" == "true" ]; then
+            ./scripts/config --file out/.config \
+              -d LTO \
+              -d LTO_CLANG \
+              -d LTO_CLANG_THIN \
+              -d LTO_CLANG_FULL \
+              -e LTO_NONE
+          fi
+
+          if [ "${{ github.event.inputs.enable_kpm }}" == "true" ]; then
+            ./scripts/config --file out/.config \
+              -e KPM \
+              -e KALLSYMS \
+              -e KALLSYMS_ALL
+          fi
+
+          make O=out olddefconfig
+
+          echo "=== Verifying CFI & KSU status in out/.config ==="
+          grep -E "CONFIG_(CFI|KSU|KPM|LTO)" out/.config || true
+          if grep -q "CONFIG_CFI_CLANG=y" out/.config; then
+            echo "ERROR: CONFIG_CFI_CLANG is still enabled!"
+            exit 1
+          fi
+
+      - name: Compile kernel
+        run: |
+          export PATH="$PWD/clang/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+
+          make -j$(nproc --all) O=out \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            LLVM=1 \
+            LLVM_IAS=1
+
+      - name: Package AnyKernel3 zip
+        run: |
+          git clone --depth=1 "https://github.com" AnyKernel3
+
+          if [ -f out/arch/arm64/boot/Image.gz-dtb ]; then
+            cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          elif [ -f out/arch/arm64/boot/Image.gz ]; then
+            cp out/arch/arm64/boot/Image.gz AnyKernel3/
+            if [ -f out/arch/arm64/boot/dtbo.img ]; then
+              cp out/arch/arm64/boot/dtbo.img AnyKernel3/
+            fi
+          else
+            echo "Error: Kernel image not found!"
+            exit 1
+          fi
+
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
+          sed -i 's!block=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;!block=auto;!g' AnyKernel3/anykernel.sh
+          sed -i 's/is_slot_device=0;/is_slot_device=1;/g' AnyKernel3/anykernel.sh
+
+          BUILD_DATE=$(date -u +"%Y%m%d-%H%M")
+          ZIP_NAME="SukiSU-Nova-jasmine_sprout-Lineage24-${BUILD_DATE}.zip"
+          echo "RELEASE_TAG=v4.19-sukisu-${BUILD_DATE}" >> $GITHUB_ENV
+          echo "ZIP_NAME=${ZIP_NAME}" >> $GITHUB_ENV
+
+          cd AnyKernel3
+          zip -r9 "../${ZIP_NAME}" * -x .git README.md *placeholder
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP_NAME }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "SukiSU-Nova Kernel (${{ env.RELEASE_TAG }})"
+          body: |
+            Automated SukiSU-Nova (builtin-new + manual hooks, CFI disabled) build for Xiaomi Mi A2 (jasmine_sprout) running LineageOS 24 (Linux 4.19 Non-GKI).
+            - KPM Support: ${{ github.event.inputs.enable_kpm }}
+            - LTO Disabled: ${{ github.event.inputs.disable_lto }}
+          files: ${{ env.ZIP_NAME }}
+          fail_on_unmatched_files: true
