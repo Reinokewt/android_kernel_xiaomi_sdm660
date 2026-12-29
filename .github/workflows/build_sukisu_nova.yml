@@ -41,9 +41,11 @@ jobs:
         run: |
           mkdir -p clang
           P="https://"
-          curl -sSL "${P}android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r563880c.tar.gz" -o clang.tar.gz
+          H="github.com"
+          curl -sSL "${P}${H}/ZyCromerZ/Clang/releases/download/19.0.0git-20240415-release/Clang-19.0.0git-20240415.tar.gz" -o clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm -f clang.tar.gz
+
 
       - name: Integrate SukiSU-Nova and apply 4.19 manual hooks
         run: |
