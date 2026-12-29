@@ -55,7 +55,7 @@ jobs:
  
 
 
-       - name: Detect defconfig, disable CFI, and configure KSU flags
+      - name: Detect defconfig, disable CFI, and configure KSU flags
         run: |
           if [ "${{ github.event.inputs.defconfig_path }}" != "auto" ]; then
             DEFCONFIG="${{ github.event.inputs.defconfig_path }}"
