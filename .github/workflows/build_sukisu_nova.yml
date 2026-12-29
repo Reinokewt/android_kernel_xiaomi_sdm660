@@ -80,19 +80,24 @@ jobs:
 
           make O=out "$DEFCONFIG"
 
-          echo "=== SukiSU Kconfig options ==="
-          grep -E "^config KSU" drivers/kernelsu/Kconfig || true
+          echo "=== Full SukiSU Kconfig ==="
+          cat KernelSU/kernel/Kconfig || true
+
+          # Auto-enable any manual/syscall hook config defined in SukiSU-Nova v3.0.1
+          HOOK_OPTS=$(grep -oE "config KSU_[A-Z0-9_]*HOOK[A-Z0-9_]*" KernelSU/kernel/Kconfig | awk '{print "-e " $2}' | tr '\n' ' ')
+          echo "Detected hook flags: $HOOK_OPTS"
 
           ./scripts/config --file out/.config \
             -e KSU \
-            -e KSU_MANUAL_HOOK \
-            -e KSU_SYSCALL_HOOK \
+            $HOOK_OPTS \
             -d KSU_WITH_KPROBES \
+            -d KSU_KPROBES_HOOK \
             -d KPROBES \
             -d KRETPROBES \
             -d CFI_CLANG \
             -d CFI_PERMISSIVE \
             -e OVERLAY_FS
+
 
 
           if [ "${{ github.event.inputs.disable_lto }}" == "true" ]; then
