@@ -3,6 +3,9 @@ name: Build SukiSU-Nova Kernel (jasmine_sprout)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -14,11 +17,54 @@ jobs:
 
       - name: Run Build Script
         run: |
-          echo "c3VkbyBhcHQtZ2V0IHVwZGF0ZQpzdWRvIGFwdC1nZXQgaW5zdGFsbCAteSBiYyBiaXNvbiBidWlsZC1lc3NlbnRpYWwgY2NhY2hlIGN1cmwgZmxleCBnKystbXVsdGlsaWIgZ2NjLW11bHRpbGliIGdpdCBnbnVwZyBncGVyZiBpbWFnZW1hZ2ljayBsaWIzMm5jdXJzZXM1LWRldiBsaWIzMnJlYWRsaW5lLWRldiBsaWIzMnoxLWRldiBsaWJsejQtdG9vbCBsaWJuY3Vyc2VzNS1kZXYgbGlic2RsMS4yLWRldiBsaWJzc2wtZGV2IGxpYnhtbDIgbGlieG1sMi11dGlscyBsem9wIHBuZ2NydXNoIHJzeW5jIHNjaGVkdG9vbCBzcXVhc2hmcy10b29scyB4c2x0cHJvYyB6aXAgemxpYjFnLWRldiBweXRob24zIGRldmljZS10cmVlLWNvbXBpbGVyIGNwaW8gd2dldApta2RpciAtcCBjbGFuZwp3Z2V0IC1xICJodHRwczovL2FuZHJvaWQuZ29vZ2xlc291cmNlLmNvbS9wbGF0Zm9ybS9wcmVidWlsdHMvY2xhbmcvaG9zdC9saW51eC14ODYvK2FyY2hpdmUvcmVmcy9oZWFkcy9tYWluL2NsYW5nLXI1MzYyMjUudGFyLmd6IiAtTyBjbGFuZy50YXIuZ3oKdGFyIC14emYgY2xhbmcudGFyLmd6IC1DIGNsYW5nCnJtIGNsYW5nLnRhci5negpjdXJsIC1MU3MgImh0dHBzOi8vZ2l0Lnpha28uc2hpcmtuZWtvLnRvcDoyMDAwNC9zaGlya25la28vU3VraVNVL3Jhdy9icmFuY2gvbWFpbi9rZXJuZWwvc2V0dXAuc2giIHwgYmFzaCAtcyBidWlsdGluCmNhdCA8PCAnRU9GJz4+IGFyY2gvYXJtNjQvY29uZmlncy92ZW5kb3IveGlhb21pL2phc21pbmVfc3Byb3V0LmNvbmZpZwpDT05GSUdfS1NVPXkKQ09ORklHX0tTVV9NQU5VQUxfSE9PSz15CkNPTkZJR19LUFJPRkVTPW4KRU9GCm1ha2UgTz1vdXQgQVJDSD1hcm02NCBDQz0kKHB3ZCkve2NsYW5nL2Jpbi9jbGFuZ30gQ0xBTkdfVFJJUExFPWFhcmNoNjQtbGludXgtZ251LSBDUk9TU19DT01QSUxFPSQocHdkKS9jbGFuZy9iaW4vbGx2bS0gTExWTT0xIExMVk1fSUFTPTEgdmVuZG9yL3NkbTY2MC1wZXJmX2RlZmNvbmZpZyB2ZW5kb3IveGlhb21pL3NkbTY2MC5jb25maWcgdmVuZG9yL3hpYW9taS9qYXNtaW5lX3Nwcm91dC5jb25maWcKbWFrZSAtaiQobnByb2MgLS1hbGwpIE89b3V0IEFSQ0g9YXJtNjQgQ0M9JChwd2QpL2NsYW5nL2Jpbi9jbGFuZyBDTEFOR19UUklQTEU9YWFyY2g2NC1saW51eC1nbnUtIENST1NTX0NPTVBJTEU9JChwd2QpL2NsYW5nL2Jpbi9sbHZtLSBMTFZNPTEgTExWTV9JQVM9MSBJbWFnZS5nei1kdGIgZHRiby5pbWcKZ2l0IGNsb25lIC0tZGVwdGg9MSBodHRwczovL2dpdGh1Yi5jb20vb3NtMHNpcy9BbnlLZXJuZWwzLmdpdCBBbnlLZXJuZWwzCnNlZCAtaSAncy9kby5kZXZpY2VjaGVjaz0xL2RvLmRldmljZWNoZWNrPTAvZycgQW55S2VybmVsMy9hbnlrZXJuZWwuc2gKc2VkIC1pICdzIWJsb2NrPS9kZXYvYmxvY2svcGxhdGZvcm0vb21hcC9vbWFwX2hzbW1jLjAvYnktbmFtZS9ib290OyFibG9jaz1hdXRvOyFnJyBBbnlLZXJuZWwzL2FueWtlcm5lbC5zaApzZWQgLWkgJ3MvaXNfc2xvdF9kZXZpY2U9MDsvaXNfc2xvdF9kZXZpY2U9YXV0bzsvZycgQW55S2VybmVsMy9hbnlrZXJuZWwuc2gKY3Agb3V0L2FyY2gvYXJtNjQvYm9vdC9JbWFnZS5nei1kdGIgQW55S2VybmVsMy8KWyAtZiBvdXQvYXJtNjQvYm9vdC9kdGJvLmltZyBdICYmIGNwIG91dC9hcmNoL2FybTY0L2Jvb3QvZHRiby5pbWcgQW55S2VybmVsMy8KY2QgQW55S2VybmVsMyAmJiB6aXAgLXI5IC4uL1N1a2lTVS1Ob3ZhLWphc21pbmVfc3Byb3V0LnppcCAqIC14IC5naXQgUkVBRE1FLm1kICpwbGFjZWhvbGRlcgo=" | base64 -d | sed 's/{clang\/bin\/clang}/clang\/bin\/clang/g' > build.sh
-          bash build.sh
+          python3 -c '
+          import urllib.request, subprocess, os
+
+          subprocess.run("sudo apt-get update && sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 device-tree-compiler cpio wget", shell=True, check=True)
+
+          os.makedirs("clang", exist_ok=True)
+          clang_url = "https://googlesource.com"
+          subprocess.run(f"wget -q {clang_url} -O clang.tar.gz && tar -xzf clang.tar.gz -C clang && rm clang.tar.gz", shell=True, check=True)
+
+          setup_url = "https://shirkneko.top"
+          subprocess.run(f"curl -LSs {setup_url} | bash -s builtin", shell=True, check=True)
+
+          # Apply 4.19 manual hooks via official patch
+          hook_patch = "https://githubusercontent.com"
+          subprocess.run(f"curl -LSs {hook_patch} -o hooks.patch && git apply --reject --whitespace=fix hooks.patch || true", shell=True)
+
+          with open("arch/arm64/configs/vendor/xiaomi/jasmine_sprout.config", "a") as f:
+              f.write("\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\nCONFIG_KPROBES=n\n")
+
+          env_str = f"O=out ARCH=arm64 CC={os.getcwd()}/clang/bin/clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE={os.getcwd()}/clang/bin/llvm- LLVM=1 LLVM_IAS=1"
+          subprocess.run(f"make {env_str} vendor/sdm660-perf_defconfig vendor/xiaomi/sdm660.config vendor/xiaomi/jasmine_sprout.config", shell=True, check=True)
+          subprocess.run(f"make -j$(nproc --all) {env_str} Image.gz-dtb dtbo.img", shell=True, check=True)
+
+          subprocess.run("git clone --depth=1 https://github.com AnyKernel3", shell=True, check=True)
+          with open("AnyKernel3/anykernel.sh", "r") as f:
+              ak = f.read()
+          ak = ak.replace("do.devicecheck=1", "do.devicecheck=0")
+          ak = ak.replace("BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;", "BLOCK=auto;")
+          ak = ak.replace("IS_SLOT_DEVICE=0;", "IS_SLOT_DEVICE=auto;")
+          with open("AnyKernel3/anykernel.sh", "w") as f:
+              f.write(ak)
+
+          subprocess.run("cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/", shell=True, check=True)
+          if os.path.exists("out/arch/arm64/boot/dtbo.img"):
+              subprocess.run("cp out/arch/arm64/boot/dtbo.img AnyKernel3/", shell=True, check=True)
+          subprocess.run("cd AnyKernel3 && zip -r9 ../SukiSU-Nova-jasmine_sprout.zip * -x .git README.md *placeholder", shell=True, check=True)
+          '
 
       - name: Upload Kernel Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SukiSU-Nova-jasmine_sprout
           path: SukiSU-Nova-jasmine_sprout.zip
+
+      - name: Publish to GitHub Releases
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-${{ github.run_number }}
+          name: SukiSU-Nova Kernel #${{ github.run_number }}
+          files: SukiSU-Nova-jasmine_sprout.zip
