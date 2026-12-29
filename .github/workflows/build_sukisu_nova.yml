@@ -47,17 +47,15 @@ jobs:
           rm -f clang.tar.gz
 
 
-      - name: Integrate SukiSU-Nova and apply 4.19 manual hooks
+      - name: Integrate SukiSU-Nova (builtin)
         run: |
           P="https://"
           H="raw.githubusercontent.com"
           curl -LSs "${P}${H}/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" | bash -s builtin
-          curl -sSL "${P}${H}/SukiSU-Nova/SukiSU_patch/main/4.19/ksu_hooks_sukisu_4.19.patch" -o ksu_4.19.patch
-          patch -p1 --forward < ksu_4.19.patch
+ 
 
 
-
-      - name: Detect defconfig, disable CFI, and configure KSU flags
+       - name: Detect defconfig, disable CFI, and configure KSU flags
         run: |
           if [ "${{ github.event.inputs.defconfig_path }}" != "auto" ]; then
             DEFCONFIG="${{ github.event.inputs.defconfig_path }}"
@@ -87,16 +85,17 @@ jobs:
           HOOK_OPTS=$(grep -oE "config KSU_[A-Z0-9_]*HOOK[A-Z0-9_]*" KernelSU/kernel/Kconfig | awk '{print "-e " $2}' | tr '\n' ' ')
           echo "Detected hook flags: $HOOK_OPTS"
 
-          ./scripts/config --file out/.config \
+           ./scripts/config --file out/.config \
             -e KSU \
-            $HOOK_OPTS \
-            -d KSU_WITH_KPROBES \
-            -d KSU_KPROBES_HOOK \
+            -e KSU_HACK_ARM64_BRANCH_LINK \
+            -e KSU_LSM_SECURITY_HOOKS \
+            -d KSU_TAMPER_SYSCALL_TABLE \
             -d KPROBES \
             -d KRETPROBES \
             -d CFI_CLANG \
             -d CFI_PERMISSIVE \
             -e OVERLAY_FS
+
 
 
 
